@@ -1,4 +1,4 @@
-# bypass_samsung
+# bypass_github
 
 > [!TIP]
 > **🤖 AI가 알아서 설치합니다 — [AGENTS.md](AGENTS.md) 지원**
