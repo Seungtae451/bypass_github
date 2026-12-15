@@ -180,6 +180,27 @@ ssh -N -L <port>:127.0.0.1:<port> <user>@<server>
 # 그 다음 브라우저로 http://localhost:<port>/
 ```
 
+MobaXterm이면 **Tunneling → New SSH tunnel → Local port forwarding**에서 Forwarded port = `<port>`, SSH server = 서버 주소,
+**Remote server = `localhost`** (서버 입장에서 본 위치), Remote port = `<port>`로 넣고 ▶를 누릅니다.
+칸별 설명은 [troubleshooting.md "원격 접속"](../skills/bypass_samsung/references/troubleshooting.md#원격-접속-mobaxterm-터널-windows-사용자가-가장-많이-막힌-부분)에 있습니다.
+
+머지 전에 PR 브랜치를 회사 머신에서 먼저 시험하려면:
+
+```bash
+git fetch origin <branch> && git checkout <branch>
+bash scripts/run_gui.sh          # 확인
+git checkout main                # 원래대로
+```
+
+자주 막히는 것:
+
+| 증상 | 해결 |
+|---|---|
+| `Address already in use` | 전에 띄운 GUI가 남아 있음. `lsof -ti :<port> \| xargs kill -9` 또는 `fuser -k <port>/tcp`, 아니면 `--port <다른번호>` |
+| `{"error": "Forbidden"}` | 서버 IP로 접속함. 터널을 열고 `http://localhost:<port>/`로 |
+| 모델 폴더가 없음 | `pip install -U huggingface_hub` 후 `hf download <org>/<Model> --local-dir models/<Model>` |
+| GPU 메모리 부족 | 매뉴얼에 적힌 메모리 옵션(예: `--examples 1`)으로 실행 |
+
 오래 걸리는 작업은 서버에서 `tmux` 안에서 `bash scripts/run_gui.sh`를 실행하세요.
 
 ---
@@ -241,6 +262,10 @@ cd ~/bypass_samsung && git pull
 
 **휠을 리포에 넣어도 되나요?**
 공개 PyPI에 있는 오픈소스 패키지를 그대로 넣는 것이고, 각 패키지 라이선스를 따릅니다. 회사 내부 패키지나 데이터는 넣지 않습니다.
+
+**처음 들은 설명이 틀렸던 적이 있어요.**
+"공식 형식"이나 라이브러리 경고 원인처럼 버전에 따라 바뀌는 것은 Claude가 최신 소스를 확인한 뒤 답하도록 스킬에 적혀 있습니다.
+그래도 이상하면 "최신 소스로 다시 확인해 줘"라고 하세요. (실제 사례: LeRobot 서브태스크 저장 방식, transformers `processor_kwargs` 경고)
 
 **PyTorch 같은 큰 패키지는요?**
 동봉하지 않습니다 (수 GB). setup.sh가 PyPI나 `PYPI_MIRROR`에서 받고, 실패해도 CPU로 동작하게 만듭니다.
