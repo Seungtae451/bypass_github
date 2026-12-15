@@ -91,6 +91,11 @@ description: 회사 GPU 서버처럼 Claude가 직접 들어갈 수 없는 제�
 - `bash scripts/setup.sh`를 작업 환경에서 실제로 끝까지 돌려 봅니다 (가능한 범위까지). 동봉 휠만으로 오프라인 설치가 되는지
   `--offline`으로 확인.
 - 화면은 Playwright로 열어 주요 흐름을 클릭해 보고 콘솔 오류가 없는지 확인, 스크린샷은 `docs/screen.png`로 README에.
+- **외부 형식·API는 최신 소스로 확인.** "공식 형식", 라이브러리 경고의 원인처럼 버전에 따라 바뀌는 것은 기억이나 요약 문서로 답하지 말고
+  최신 릴리스 소스(또는 설치된 패키지 소스)를 읽어 확인합니다. 저장 결과는 그 라이브러리의 로더로 **다시 읽어** 왕복 확인합니다
+  (예: 합성 `LeRobotDataset`에 쓰고 `LeRobotDataset`으로 읽어 경계 양쪽 프레임의 값 확인).
+- Claude 쪽에서 막히는 것(Hugging Face 접속 불가, `download.pytorch.org` 차단, Playwright Chromium의 H.264 미지원)과 우회법은
+  [references/troubleshooting.md](references/troubleshooting.md) "Claude 작업 환경에서 막힌 것"에 있습니다.
 - 결과를 DESIGN.md "Verified here"에 적고, 못 한 것(실제 GPU, 실제 데이터, 사내 미러)은 "Open risks"에 적습니다.
   **확인하지 않은 것을 됐다고 말하지 않습니다.**
 
@@ -108,15 +113,27 @@ description: 회사 GPU 서버처럼 Claude가 직접 들어갈 수 없는 제�
   git pull && git submodule update --init --recursive
   bash scripts/setup.sh      # 의존성이 바뀌었을 때만, 여러 번 실행해도 됨
   ```
+- 실제 GPU·데이터로만 확인할 수 있는 변경은 **머지 전에 회사 머신에서 PR 브랜치를 시험**하게 명령을 줍니다:
+
+  ```bash
+  git fetch origin <branch> && git checkout <branch>
+  bash scripts/run_gui.sh ...          # 확인
+  git checkout main                    # 원래대로
+  ```
+  사용자가 PR 브랜치에서 계속 작업 중이면, 다음 기능은 그 브랜치를 먼저 main에 머지한 뒤 main에서 시작합니다.
 - 원격 GPU 서버에서 실행하고 내 PC 브라우저로 볼 때: `ssh -N -L <port>:127.0.0.1:<port> <user>@<server>` 후 `http://localhost:<port>/`.
+  Windows 사용자는 대부분 MobaXterm을 쓰므로 매뉴얼에 칸별 표를 넣습니다 ([references/troubleshooting.md](references/troubleshooting.md) "원격 접속").
   오래 걸리는 작업은 `tmux` 안에서 `run_gui.sh`를 실행하라고 안내.
+- 모델 가중치처럼 리포에 넣지 않는 것은 받는 명령을 매뉴얼에 그대로 적습니다
+  (예: `hf download Qwen/Qwen3-VL-8B-Instruct --local-dir models/Qwen3-VL-8B-Instruct`, 약 17GB). 앱은 그 폴더를 기본값으로 찾습니다.
 - GitHub 파일 한도: 파일 하나 100MB 미만. 큰 휠은 `.part00`, `.part01`로 나누고 setup.sh가 합친 뒤 SHA256 확인.
   수 GB짜리(PyTorch, 모델 가중치)는 동봉하지 않고 미러/허용된 다운로드로 받게 하고, 없으면 그 기능만 꺼지게.
 
 ## 6. 수정 루프 (회사 머신 로그 → 고침)
 
 1. 사용자에게 **마지막 수십 줄 로그를 그대로** 붙여 달라고 합니다 (매뉴얼 설치 절에도 적어 둠).
-2. 로그에서 원인을 찾습니다. 자주 나온 것은 [references/troubleshooting.md](references/troubleshooting.md)에 표로 있습니다
+2. 로그에서 원인을 찾습니다. 경고·오류 문구는 먼저 설치된 라이브러리 소스에서 검색해 어디서 왜 나오는지 확인하고, 짐작으로 설명하지 않습니다.
+   짐작으로 답했다가 틀렸으면 다음 답장에서 틀린 부분을 분명히 고칩니다. 자주 나온 것은 [references/troubleshooting.md](references/troubleshooting.md)에 표로 있습니다
    (인증서, 미러에 없는 버전, PYTHONPATH 오염, 드라이버 < 580, Python 다운로드 차단, 클론 끊김).
 3. 고치는 방법은 **사용자 쪽 수동 작업이 아니라 setup.sh/코드가 자동으로 처리**하게 하는 쪽을 우선합니다.
    그 다음 매뉴얼의 문제 해결 표에 한 줄 추가.
